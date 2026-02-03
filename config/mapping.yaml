@@ -1,0 +1,7 @@
+standardise:
+  contacts_a:
+    Full Name: full_name
+    Email: email
+    Tel: phone
+    Post Code: postcode
+    Joined: first_seen_at
