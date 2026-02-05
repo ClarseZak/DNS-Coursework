@@ -74,6 +74,8 @@ with st.expander("2) Standardise to silver"):
         if results:
             st.write(pd.DataFrame(results))
             st.success("Standardised to silver.")
+            st.info("Silver tables contain cleaned, renamed columns ready for deduplication.")
+
 
 
 # --------------------- 3) Browse tables ---------------------
