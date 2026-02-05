@@ -6,6 +6,7 @@ import io
 
 from src.db import init_db, get_conn
 from src.ingest import ingest_csv, start_run, end_run
+from src.standardise import standardise
 
 st.set_page_config(page_title="Data Hub", layout="wide")
 init_db()
@@ -18,6 +19,12 @@ def load_config():
 cfg = load_config()
 
 st.title("Data Integration & Quality Hub")
+
+
+def table_exists(con, name: str) -> bool:
+    q = con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name=?", (name,))
+    return q.fetchone() is not None
+
 
 # --------------------- 1) Ingest (bronze) ---------------------
 with st.expander("1) Upload raw CSVs (bronze)", expanded=True):
@@ -45,16 +52,40 @@ with st.expander("1) Upload raw CSVs (bronze)", expanded=True):
 
         end_run(run_id)
 
-# --------------------- 2) Browse bronze ---------------------
-with st.expander("2) Browse bronze tables"):
+
+# --------------------- 2) Standardise (silver) ---------------------
+with st.expander("2) Standardise to silver"):
+    if st.button("Run standardise", use_container_width=True):
+        m = cfg["standardise"]
+        con = sqlite3.connect("hub.db")
+        results = []
+        for name in ["contacts_a", "contacts_b"]:
+            if name not in m:
+                continue
+            if not table_exists(con, f"bronze__{name}"):
+                st.info(f"Skipped {name}: not yet ingested.")
+                continue
+            try:
+                shape = standardise(name, m[name])
+                results.append({"source": name, "rows_written": shape[0]})
+            except Exception as e:
+                st.error(f"Standardise failed for {name}: {e}")
+        con.close()
+        if results:
+            st.write(pd.DataFrame(results))
+            st.success("Standardised to silver.")
+
+
+# --------------------- 3) Browse tables ---------------------
+with st.expander("3) Browse tables"):
     con = sqlite3.connect("hub.db")
-    for t in ["bronze__contacts_a", "bronze__contacts_b"]:
+    for t in ["bronze__contacts_a", "bronze__contacts_b", "silver__contacts_a", "silver__contacts_b"]:
         try:
             df = pd.read_sql(f"SELECT * FROM {t}", con)
             st.subheader(t)
             st.dataframe(df, use_container_width=True, height=200)
         except Exception:
-            st.info(f"{t} not yet ingested.")
+            st.info(f"{t} not available yet.")
     con.close()
 
 st.caption("Privacy-first • Local-only • Synthetic data recommended")

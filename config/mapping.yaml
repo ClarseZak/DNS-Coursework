@@ -5,3 +5,9 @@ standardise:
     Tel: phone
     Post Code: postcode
     Joined: first_seen_at
+  contacts_b:
+    first_name + last_name: full_name
+    email: email
+    phone: phone
+    postcode: postcode
+    created_at: first_seen_at
