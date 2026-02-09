@@ -11,3 +11,9 @@ standardise:
     phone: phone
     postcode: postcode
     created_at: first_seen_at
+
+cleaning_rules:
+  email: "lowercase|strip"
+  phone: "digits_only|ensure_uk_leading_zero"
+  postcode: "uk_postcode_format"
+  first_seen_at: "parse_date"

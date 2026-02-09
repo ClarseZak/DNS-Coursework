@@ -2,7 +2,6 @@ import streamlit as st
 import pandas as pd
 import yaml
 import sqlite3
-import io
 
 from src.db import init_db, get_conn
 from src.ingest import ingest_csv, start_run, end_run
@@ -57,6 +56,7 @@ with st.expander("1) Upload raw CSVs (bronze)", expanded=True):
 with st.expander("2) Standardise to silver"):
     if st.button("Run standardise", use_container_width=True):
         m = cfg["standardise"]
+        rules = cfg.get("cleaning_rules", {})
         con = sqlite3.connect("hub.db")
         results = []
         for name in ["contacts_a", "contacts_b"]:
@@ -66,7 +66,7 @@ with st.expander("2) Standardise to silver"):
                 st.info(f"Skipped {name}: not yet ingested.")
                 continue
             try:
-                shape = standardise(name, m[name])
+                shape = standardise(name, m[name], rules)
                 results.append({"source": name, "rows_written": shape[0]})
             except Exception as e:
                 st.error(f"Standardise failed for {name}: {e}")
@@ -75,7 +75,6 @@ with st.expander("2) Standardise to silver"):
             st.write(pd.DataFrame(results))
             st.success("Standardised to silver.")
             st.info("Silver tables contain cleaned, renamed columns ready for deduplication.")
-
 
 
 # --------------------- 3) Browse tables ---------------------
